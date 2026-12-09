@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monito-Monita Christmas Gift Exchange</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mountains of Christmas for festive headings & Inter for clean readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    <!-- Tone.js for festive holiday chimes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        festive: ['"Mountains of Christmas"', 'cursive'],
+                    },
+                    colors: {
+                        evergreen: {
+                            800: '#143d29',
+                            900: '#0b291a',
+                            950: '#061a10',
+                        },
+                        crimson: {
+                            600: '#c81e1e',
+                            700: '#9b1c1c',
+                            800: '#771d1d',
+                        },
+                        gold: {
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Festive Background & Snowfall Canvas */
+        body {
+            background: radial-gradient(circle at top, #143d29 0%, #071d12 100%);
+            min-height: 100vh;
+            color: #1f2937;
+            overflow-x: hidden;
+        }
+
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Gift Box Shake & Unwrap Animation */
+        @keyframes giftWiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-8deg) scale(1.05); }
+            40% { transform: rotate(8deg) scale(1.08); }
+            60% { transform: rotate(-6deg) scale(1.05); }
+            80% { transform: rotate(6deg) scale(1.03); }
+        }
+
+        .animate-wiggle {
+            animation: giftWiggle 0.8s ease-in-out infinite;
+        }
+
+        @keyframes popReveal {
+            0% { opacity: 0; transform: scale(0.8) translateY(15px); }
+            70% { opacity: 1; transform: scale(1.03) translateY(-3px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .animate-reveal {
+            animation: popReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Randomizer Slot / Roulette Glow */
+        @keyframes roulettePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+            50% { box-shadow: 0 0 28px 6px rgba(250, 204, 21, 0.75); }
+        }
+
+        .roulette-spinning {
+            animation: roulettePulse 0.6s ease-in-out infinite;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b291a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ca8a04;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-crimson-600 selection:text-white">
+
+    <!-- Falling Snow Background Canvas -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-gold-500 animate-reveal">
+            <div class="flex items-center gap-3 mb-3">
+                <span class="text-3xl" id="confirm-icon">🎅</span>
+                <h3 class="text-xl font-bold text-evergreen-900" id="confirm-title">Confirm Action</h3>
+            </div>
+            <p class="text-gray-600 text-sm mb-6 leading-relaxed" id="confirm-message">Are you sure?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-medium hover:bg-gray-100 transition">
+                    Cancel
+                </button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-crimson-600 text-white font-semibold hover:bg-crimson-700 shadow-md transition">
+                    Yes, Continue
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="content-wrapper max-w-4xl mx-auto px-4 py-6 sm:py-10">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center gap-2 bg-evergreen-800/80 border border-gold-500/40 text-gold-400 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium mb-3 shadow-lg backdrop-blur-sm">
+                <span>🎄</span>
+                <span>Maligayang Pasko • Remote Monito-Monita Hub</span>
+                <span>✨</span>
+            </div>
+            <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white drop-shadow-md tracking-wide">
+                Monito-Monita Exchange
+            </h1>
+            <p class="text-emerald-100/85 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                Spin the festive randomizer from anywhere to draw your Monito or Monita, share your wishlist & delivery details, and track when everyone is ready!
+            </p>
+
+            <!-- Top Utility Bar: Sound Toggle & Quick Room Switcher -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <button id="sound-toggle-btn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/15 transition backdrop-blur-sm">
+                    <span id="sound-icon">🔔</span>
+                    <span id="sound-label">Holiday Chimes: ON</span>
+                </button>
+                <button id="home-nav-btn" class="hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/15 transition backdrop-blur-sm">
+                    <span>🏠</span>
+                    <span>Switch / Create Room</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loading-view" class="bg-white/95 backdrop-blur rounded-3xl p-10 text-center shadow-2xl border-2 border-gold-500/30">
+            <div class="text-5xl animate-bounce mb-4">🎁</div>
+            <h2 class="text-xl font-bold text-evergreen-900">Connecting to Santa's Workshop...</h2>
+            <p class="text-gray-500 text-sm mt-1">Preparing sleighs and checking the nice list.</p>
+        </div>
+
+        <!-- VIEW 1: LANDING / CREATE OR JOIN ROOM -->
+        <div id="landing-view" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Card A: Create a New Exchange (Organizer) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-t-8 border-crimson-600 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-crimson-600/10 text-crimson-600 flex items-center justify-center text-2xl mb-4">
+                            🎅
+                        </div>
+                        <h2 class="text-2xl font-bold text-evergreen-900">Start a Monito-Monita</h2>
+                        <p class="text-gray-600 text-sm mt-2 leading-relaxed">
+                            Create a room, enter all your friends' names, and get a single link to share in your group chat. Zero duplicates, and nobody ever draws themselves!
+                        </p>
+                    </div>
+                    <button id="show-create-btn" class="mt-6 w-full py-3.5 px-5 rounded-2xl bg-crimson-600 hover:bg-crimson-700 text-white font-semibold shadow-lg shadow-crimson-600/25 transition flex items-center justify-center gap-2">
+                        <span>Create Monito-Monita Room</span>
+                        <span>→</span>
+                    </button>
+                </div>
+
+                <!-- Card B: Join an Existing Room -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-t-8 border-gold-500 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-gold-500/15 text-gold-600 flex items-center justify-center text-2xl mb-4">
+                            🎟️
+                        </div>
+                        <h2 class="text-2xl font-bold text-evergreen-900">Have a Room Code?</h2>
+                        <p class="text-gray-600 text-sm mt-2 leading-relaxed">
+                            If your organizer sent you a Room Code (or if you're returning to check your Monito/Monita or update your wishlist), enter it below.
+                        </p>
+                        <div class="mt-4">
+                            <label for="join-code-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Room Code</label>
+                            <input type="text" id="join-code-input" placeholder="e.g. PASKO-2026" maxlength="16"
+                                class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 uppercase font-mono text-base tracking-wider text-evergreen-900">
+                        </div>
+                    </div>
+                    <button id="join-room-btn" class="mt-6 w-full py-3.5 px-5 rounded-2xl bg-evergreen-800 hover:bg-evergreen-900 text-white font-semibold shadow-lg transition flex items-center justify-center gap-2">
+                        <span>Enter Monito-Monita Room</span>
+                        <span>🎄</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- How It Works Banner -->
+            <div class="bg-evergreen-800/80 border border-white/15 rounded-3xl p-6 text-white backdrop-blur-sm">
+                <h3 class="font-bold text-gold-400 text-sm uppercase tracking-wider mb-4">How Remote Monito-Monita Works</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                    <div class="bg-white/5 rounded-2xl p-4">
+                        <div class="text-xl mb-1">1️⃣ Add Names</div>
+                        <p class="text-emerald-100/80 text-xs leading-relaxed">Organizer enters everyone's names. Our sleigh engine pairs everyone 1-to-1 mathematically so no one gets themselves.</p>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-4">
+                        <div class="text-xl mb-1">2️⃣ Spin Randomizer</div>
+                        <p class="text-emerald-100/80 text-xs leading-relaxed">Send 1 link to friends in different areas. Each friend selects their name, sets a personal PIN, and spins the randomizer!</p>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-4">
+                        <div class="text-xl mb-1">3️⃣ Survey & Track</div>
+                        <p class="text-emerald-100/80 text-xs leading-relaxed">Friends submit their wishlist & delivery address. The organizer sees who has picked and finished without spoiling matches!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: CREATE ROOM FORM (ORGANIZER) -->
+        <div id="create-view" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-gold-500/40">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-4 mb-6">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-crimson-600">Organizer Setup</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-evergreen-900">Create Your Monito-Monita</h2>
+                </div>
+                <button id="cancel-create-btn" class="text-sm text-gray-500 hover:text-gray-800 font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100">
+                    ← Back
+                </button>
+            </div>
+
+            <form id="create-room-form" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Party / Barkada / Team Name *</label>
+                        <input type="text" id="event-title-input" required placeholder="e.g. Barkada Monito-Monita 2026"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Organizer Admin PIN *</label>
+                        <input type="text" id="admin-pin-input" required placeholder="e.g. 1225" maxlength="12"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600">
+                        <p class="text-xs text-gray-500 mt-1">Used to unlock the Organizer Tracker & check completion.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Exchange Date / Deadline</label>
+                        <input type="text" id="event-date-input" placeholder="e.g. Dec 20, 2026 (Padala by Dec 16)"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Gift Budget / Theme</label>
+                        <input type="text" id="event-budget-input" placeholder="e.g. ₱500 - ₱800 / Something Cozy"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Event Notes / Delivery Instructions (Optional)</label>
+                    <input type="text" id="event-notes-input" placeholder="e.g. Include your Lalamove/J&T delivery address & mobile # in the survey!"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-semibold text-gray-700">Participant Names * <span class="font-normal text-gray-500">(Minimum 3 people)</span></label>
+                        <span id="name-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-evergreen-800 text-white">0 people</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mb-2">Enter one name per line (or separated by commas). Include your own name if you're joining!</p>
+                    <textarea id="participants-textarea" rows="6" required
+                        placeholder="Juan Dela Cruz&#10;Maria Santos&#10;Paolo Reyes&#10;Bea Alonzo&#10;Carlo Mendoza"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-crimson-600 focus:border-crimson-600 font-medium"></textarea>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                    <span class="text-xl">🔒</span>
+                    <div class="text-xs text-amber-900 leading-relaxed">
+                        <strong>Zero-Duplicate Guarantee:</strong> When you create this room, our system automatically shuffles and locks a 100% valid Monito-Monita cycle so every person gives 1 gift, receives 1 gift, and nobody ever draws their own name.
+                    </div>
+                </div>
+
+                <button type="submit" id="submit-create-btn" class="w-full py-4 px-6 rounded-2xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-base shadow-xl shadow-crimson-600/25 transition flex items-center justify-center gap-2">
+                    <span>🎄 Generate Monito-Monita Room & Link</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- VIEW 3: ACTIVE EXCHANGE ROOM (PARTICIPANT & ORGANIZER TABS) -->
+        <div id="room-view" class="hidden space-y-6">
+
+            <!-- Room Header Banner & Share Card -->
+            <div class="bg-white rounded-3xl p-6 shadow-2xl border-t-8 border-crimson-600">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="px-3 py-1 rounded-full bg-evergreen-900 text-gold-400 font-mono text-xs font-bold tracking-wider" id="display-room-code">ROOM</span>
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold" id="display-progress-pill">0 / 0 Picked</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-evergreen-900" id="display-event-title">Christmas Monito-Monita</h2>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm text-gray-600 mt-2">
+                            <span id="display-event-date" class="hidden">📅 <strong>Date:</strong> <span></span></span>
+                            <span id="display-event-budget" class="hidden">💰 <strong>Budget/Theme:</strong> <span></span></span>
+                        </div>
+                        <p id="display-event-notes" class="hidden text-xs sm:text-sm text-crimson-700 bg-crimson-50 border border-crimson-100 rounded-xl px-3 py-2 mt-3"></p>
+                    </div>
+
+                    <!-- Share Link Action Box -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-col gap-2 shrink-0 md:w-72">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Invite Friends Anywhere</span>
+                        <button id="copy-link-btn" class="w-full py-2.5 px-4 rounded-xl bg-gold-500 hover:bg-gold-600 text-evergreen-950 font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                            <span>📋</span>
+                            <span id="copy-link-text">Copy Shareable Link</span>
+                        </button>
+                        <button id="copy-invite-msg-btn" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-gray-100 text-evergreen-900 border border-gray-300 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                            <span>💬</span>
+                            <span>Copy Group Chat Invite</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs inside the Room -->
+                <div class="grid grid-cols-2 gap-2 mt-6 pt-5 border-t border-gray-100">
+                    <button id="tab-participant-btn" class="py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-evergreen-900 text-white shadow">
+                        <span>🎰</span>
+                        <span>Pick Monito/Monita</span>
+                    </button>
+                    <button id="tab-organizer-btn" class="py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-gray-100 text-gray-700 hover:bg-gray-200">
+                        <span>📋</span>
+                        <span>Organizer Tracker</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUB-VIEW 3A: PARTICIPANT FLOW -->
+            <div id="participant-panel" class="space-y-6">
+
+                <!-- Step 1: Identify Yourself -->
+                <div id="identify-card" class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-gray-100">
+                    <div class="max-w-lg mx-auto text-center">
+                        <div class="text-4xl mb-3">🦌</div>
+                        <h3 class="text-2xl font-bold text-evergreen-900">Who are you?</h3>
+                        <p class="text-gray-600 text-sm mt-1">
+                            Select or enter your own name below so the randomizer excludes you and reveals your Monito/Monita!
+                        </p>
+
+                        <div class="mt-6 text-left space-y-4">
+                            <div>
+                                <label for="participant-select" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Choose Your Name from the List</label>
+                                <select id="participant-select" class="w-full px-4 py-3.5 rounded-xl border-2 border-gray-200 focus:border-crimson-600 focus:ring-0 text-base font-semibold text-evergreen-900 bg-white">
+                                    <option value="">-- Select your name --</option>
+                                </select>
+                            </div>
+
+                            <div class="relative flex py-1 items-center">
+                                <div class="flex-grow border-t border-gray-200"></div>
+                                <span class="flex-shrink mx-3 text-xs text-gray-400 uppercase font-semibold">or type your name</span>
+                                <div class="flex-grow border-t border-gray-200"></div>
+                            </div>
+
+                            <div>
+                                <input type="text" id="participant-type-input" placeholder="Type your full name..."
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-crimson-600 focus:ring-2 focus:ring-crimson-600/20 text-sm">
+                            </div>
+
+                            <!-- Personal 4-Digit PIN to prevent peeking -->
+                            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
+                                <label for="personal-pin-input" class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">
+                                    🔒 Your Personal 4-Digit PIN (Anti-Peek Protection)
+                                </label>
+                                <input type="password" id="personal-pin-input" inputmode="numeric" maxlength="6" placeholder="Create or enter your 4-digit PIN (e.g. 1234)"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-amber-300 bg-white focus:border-crimson-600 focus:ring-2 focus:ring-crimson-600/20 text-sm font-mono tracking-widest">
+                                <p class="text-[11px] text-amber-800 mt-1.5" id="pin-helper-text">
+                                    First time opening? Set a quick 4-digit PIN so nobody else can click your name and peek at your Monito/Monita!
+                                </p>
+                            </div>
+
+                            <button id="confirm-identity-btn" class="w-full py-4 px-6 rounded-2xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-base shadow-lg shadow-crimson-600/25 transition">
+                                Continue as Me →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Active Participant Dashboard (Interactive Randomizer + Match Reveal + Survey) -->
+                <div id="active-player-card" class="hidden space-y-6">
+
+                    <!-- Identity Bar -->
+                    <div class="bg-evergreen-800 text-white rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg border border-gold-500/30">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">🎅</span>
+                            <div>
+                                <span class="text-xs text-emerald-200 block">Signed in as</span>
+                                <strong class="text-base sm:text-lg font-bold text-gold-400" id="current-player-name">Player Name</strong>
+                            </div>
+                        </div>
+                        <button id="switch-player-btn" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl font-medium transition">
+                            Switch Name / Lock
+                        </button>
+                    </div>
+
+                    <!-- DRAW STATE A: INTERACTIVE MONITO-MONITA RANDOMIZER (Has NOT picked yet) -->
+                    <div id="unpicked-box" class="bg-white rounded-3xl p-6 sm:p-10 shadow-2xl text-center border-2 border-gold-500/50">
+                        <span class="inline-block px-3.5 py-1 rounded-full bg-crimson-600/10 text-crimson-700 text-xs font-bold uppercase tracking-wider mb-2">
+                            🎰 Monito-Monita Mystery Randomizer
+                        </span>
+                        <h3 class="font-festive text-3xl sm:text-4xl font-bold text-evergreen-900">Ready to Draw Your Monito / Monita?</h3>
+                        <p class="text-gray-600 text-sm max-w-md mx-auto mt-1.5">
+                            Your own name (<strong id="excluded-self-name" class="text-crimson-700">You</strong>) is automatically excluded from the pool. Spin the randomizer to discover who you're gifting!
+                        </p>
+
+                        <!-- Interactive Roulette / Slot Window -->
+                        <div class="my-7 max-w-md mx-auto">
+                            <div id="roulette-frame" class="relative bg-gradient-to-b from-evergreen-950 via-evergreen-900 to-evergreen-950 rounded-3xl p-6 border-4 border-gold-500 shadow-2xl overflow-hidden">
+                                <!-- Decorative Top/Bottom Pointers -->
+                                <div class="text-gold-400 text-xs font-bold uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
+                                    <span>✨</span>
+                                    <span id="roulette-status-label">NORTH POLE RANDOMIZER READY</span>
+                                    <span>✨</span>
+                                </div>
+
+                                <div class="bg-white/10 backdrop-blur-sm border border-gold-400/40 rounded-2xl py-6 px-4 my-2 flex items-center justify-center min-h-[92px]">
+                                    <span id="roulette-name-slot" class="font-festive text-3xl sm:text-4xl font-bold text-gold-400 tracking-wide transition-transform duration-75">
+                                        🎁 ??? 🎁
+                                    </span>
+                                </div>
+
+                                <div class="text-[11px] text-emerald-200/80 mt-2">
+                                    100% Random • Zero Duplicates • Secret Assignment
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="draw-match-btn" class="py-4 px-8 rounded-2xl bg-gradient-to-r from-crimson-600 to-crimson-700 hover:from-crimson-700 hover:to-crimson-800 text-white font-bold text-lg shadow-xl shadow-crimson-600/30 transition transform active:scale-95 inline-flex items-center gap-2.5">
+                            <span>🎰</span>
+                            <span id="draw-btn-label">SPIN & RANDOMIZE MY MONITO/MONITA!</span>
+                        </button>
+                    </div>
+
+                    <!-- DRAW STATE B: Has PICKED (Reveals Monito/Monita & Their Wishlist) -->
+                    <div id="revealed-box" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-gold-500 animate-reveal">
+                        <div class="text-center border-b border-gray-100 pb-6">
+                            <span class="inline-block px-3.5 py-1 rounded-full bg-crimson-600/10 text-crimson-700 text-xs font-bold uppercase tracking-wider mb-2">
+                                🎄 Official Monito-Monita Assignment
+                            </span>
+                            <p class="text-gray-600 text-sm">Your Monito / Monita is:</p>
+                            <div class="mt-3 inline-block bg-gradient-to-r from-evergreen-900 via-evergreen-800 to-evergreen-900 text-white px-8 py-4 rounded-2xl shadow-xl border-2 border-gold-400">
+                                <span class="font-festive text-4xl sm:text-5xl font-bold tracking-wide text-gold-400" id="recipient-name-display">Recipient Name</span>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-3">Keep it a secret! Revisit this link anytime with your PIN to check their updated wishlist.</p>
+                        </div>
+
+                        <!-- Recipient's Survey / Wishlist Display -->
+                        <div class="mt-6">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-bold text-evergreen-900 flex items-center gap-2">
+                                    <span>📜</span>
+                                    <span><span id="recipient-first-name">Their</span>'s Monito-Monita Survey</span>
+                                </h4>
+                                <span id="recipient-survey-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                                    Waiting for survey...
+                                </span>
+                            </div>
+
+                            <!-- If recipient hasn't filled survey yet -->
+                            <div id="recipient-survey-empty" class="bg-gray-50 border border-dashed border-gray-300 rounded-2xl p-5 text-center text-sm text-gray-500">
+                                <p><strong><span class="recipient-name-inline">They</span></strong> haven't submitted their Monito-Monita survey yet.</p>
+                                <p class="text-xs mt-1">Check back later—this box updates automatically as soon as they answer it!</p>
+                            </div>
+
+                            <!-- If recipient HAS filled survey -->
+                            <div id="recipient-survey-filled" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 space-y-3 text-sm">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-evergreen-800 block">🎁 Top 3 Wishlist Ideas</span>
+                                    <p class="text-gray-800 mt-0.5 whitespace-pre-line font-medium" id="rec-wishlist">-</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-emerald-200/60">
+                                    <div>
+                                        <span class="text-xs font-bold uppercase tracking-wider text-crimson-700 block">🚫 Do NOT Want / Allergies</span>
+                                        <p class="text-gray-800 mt-0.5" id="rec-avoid">None listed</p>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-bold uppercase tracking-wider text-evergreen-800 block">👕 Preferred Colors / Sizes</span>
+                                        <p class="text-gray-800 mt-0.5" id="rec-sizes">None listed</p>
+                                    </div>
+                                </div>
+                                <div class="pt-2 border-t border-emerald-200/60">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-evergreen-800 block">📍 Delivery Address / Drop-off Area</span>
+                                    <p class="text-gray-800 mt-0.5 whitespace-pre-line" id="rec-address">None listed</p>
+                                </div>
+                                <div class="pt-2 border-t border-emerald-200/60">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-evergreen-800 block">💌 Holiday Message / Clue for You</span>
+                                    <p class="text-gray-800 mt-0.5 whitespace-pre-line italic" id="rec-notes">None listed</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- YOUR OWN MONITO-MONITA SURVEY FORM -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-gray-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4 mb-5">
+                            <div>
+                                <h3 class="text-xl font-bold text-evergreen-900 flex items-center gap-2">
+                                    <span>📝</span>
+                                    <span>Your Monito-Monita Survey</span>
+                                </h3>
+                                <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
+                                    Answer this quick survey so your Monito/Monita knows what to get you and where to send it!
+                                </p>
+                            </div>
+                            <span id="my-survey-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                Not Submitted Yet
+                            </span>
+                        </div>
+
+                        <form id="player-survey-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">1. Top 3 Wishlist Ideas *</label>
+                                <textarea id="survey-wishlist" rows="3" required placeholder="1. Insulated tumbler / coffee mug&#10;2. Cozy hoodie or desk mat&#10;3. Scented candles or bookstore GC"
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-evergreen-800 focus:border-evergreen-800 text-sm"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1">2. Something I Do NOT Want / Allergies</label>
+                                    <input type="text" id="survey-avoid" placeholder="e.g. Peanuts, mugs, strong perfumes"
+                                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-evergreen-800 focus:border-evergreen-800 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-1">3. Preferred Colors / Shirt or Item Size</label>
+                                    <input type="text" id="survey-sizes" placeholder="e.g. Shirt Size M, Earth tones / Black"
+                                        class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-evergreen-800 focus:border-evergreen-800 text-sm">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">4. Delivery Address / Drop-off Area (Since we're in different areas!) *</label>
+                                <textarea id="survey-address" rows="2" required placeholder="e.g. Makati CBD / BGC Office or Home Address + Contact # for rider delivery"
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-evergreen-800 focus:border-evergreen-800 text-sm"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">5. Fun Holiday Message / Clue for Your Monito-Monita</label>
+                                <input type="text" id="survey-notes" placeholder="e.g. Maligayang Pasko! Surprise me with something useful at work!"
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-evergreen-800 focus:border-evergreen-800 text-sm">
+                            </div>
+
+                            <button type="submit" id="save-survey-btn" class="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-evergreen-800 hover:bg-evergreen-900 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                                <span>🎄 Save & Submit My Survey</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-VIEW 3B: ORGANIZER TRACKER & ADMIN PANEL -->
+            <div id="organizer-panel" class="hidden space-y-6">
+
+                <!-- PIN Gate (Protects Admin controls & Match Spoiling) -->
+                <div id="organizer-pin-gate" class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl text-center max-w-md mx-auto border-2 border-gold-500/40">
+                    <div class="text-4xl mb-3">🔐</div>
+                    <h3 class="text-xl font-bold text-evergreen-900">Organizer Dashboard</h3>
+                    <p class="text-gray-600 text-sm mt-1">
+                        Enter the Organizer Admin PIN to check who has picked their name, view survey completion, and manage the room.
+                    </p>
+                    <form id="unlock-admin-form" class="mt-5 space-y-3">
+                        <input type="password" id="verify-pin-input" required placeholder="Enter Admin PIN"
+                            class="w-full px-4 py-3 rounded-xl border border-gray-300 text-center font-mono text-lg tracking-widest focus:ring-2 focus:ring-gold-500 focus:border-gold-500">
+                        <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-evergreen-900 hover:bg-evergreen-950 text-white font-bold text-sm shadow transition">
+                            Unlock Organizer Tracker
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Unlocked Organizer Dashboard -->
+                <div id="organizer-dashboard" class="hidden space-y-6">
+
+                    <!-- Summary Metrics Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-white rounded-2xl p-4 shadow-lg border-b-4 border-evergreen-800">
+                            <span class="text-xs font-semibold text-gray-500 uppercase">Total Friends</span>
+                            <div class="text-2xl sm:text-3xl font-bold text-evergreen-900 mt-1" id="stat-total">0</div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 shadow-lg border-b-4 border-crimson-600">
+                            <span class="text-xs font-semibold text-gray-500 uppercase">Names Picked</span>
+                            <div class="text-2xl sm:text-3xl font-bold text-crimson-600 mt-1" id="stat-picked">0</div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 shadow-lg border-b-4 border-emerald-600">
+                            <span class="text-xs font-semibold text-gray-500 uppercase">Surveys Done</span>
+                            <div class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1" id="stat-surveys">0</div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-4 shadow-lg border-b-4 border-gold-500">
+                            <span class="text-xs font-semibold text-gray-500 uppercase">Still Waiting</span>
+                            <div class="text-2xl sm:text-3xl font-bold text-gold-600 mt-1" id="stat-waiting">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Participant Status Table -->
+                    <div class="bg-white rounded-3xl p-6 shadow-2xl overflow-hidden">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-xl font-bold text-evergreen-900">Monito-Monita Check-In & Survey Tracker</h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Live updates whenever friends spin the randomizer or submit their survey.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button id="copy-reminders-btn" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition">
+                                    📣 Copy Reminder for Pending
+                                </button>
+                                <button id="toggle-spoilers-btn" class="px-3.5 py-2 rounded-xl border border-gray-300 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
+                                    👁️ Reveal All Pairings
+                                </button>
+                                <button id="reshuffle-all-btn" class="px-3.5 py-2 rounded-xl bg-crimson-50 hover:bg-crimson-100 text-crimson-700 border border-crimson-200 text-xs font-semibold transition">
+                                    🔄 Reset & Reshuffle
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-500">
+                                        <th class="py-3 px-3">Participant</th>
+                                        <th class="py-3 px-3">Monito/Monita Picked?</th>
+                                        <th class="py-3 px-3">Survey Answered?</th>
+                                        <th class="py-3 px-3 secret-col hidden">Assigned Monito/Monita</th>
+                                        <th class="py-3 px-3 text-right">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="organizer-table-body" class="divide-y divide-gray-100 text-sm">
+                                    <!-- Rows injected dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Survey Inspector Modal/Card (When organizer clicks "View Survey" on someone) -->
+                    <div id="survey-inspector-card" class="hidden bg-white rounded-3xl p-6 shadow-2xl border-2 border-evergreen-800 animate-reveal">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+                            <h4 class="font-bold text-lg text-evergreen-900" id="inspector-title">Survey Details</h4>
+                            <button id="close-inspector-btn" class="text-gray-400 hover:text-gray-700 font-bold px-2 py-1">✕</button>
+                        </div>
+                        <div id="inspector-content" class="space-y-3 text-sm text-gray-700"></div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="content-wrapper text-center text-emerald-100/60 text-xs py-8 px-4">
+        <p>🎄 Made for effortless long-distance Secret Santa exchanges • Zero duplicates guaranteed</p>
+    </footer>
+
+    <!-- Application Logic + Firebase Realtime Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. SNOWFALL BACKGROUND ANIMATION
+        // ==========================================
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let snowflakes = [];
+
+        function resizeSnowCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeSnowCanvas);
+        resizeSnowCanvas();
+
+        function initSnowflakes() {
+            const count = Math.min(75, Math.floor(window.innerWidth / 18));
+            snowflakes = Array.from({ length: count }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 3 + 1,
+                d: Math.random() * 1 + 0.4,
+                drift: Math.random() * 0.6 - 0.3
+            }));
+        }
+        initSnowflakes();
+
+        function animateSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath();
+            for (const f of snowflakes) {
+                ctx.moveTo(f.x, f.y);
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                f.y += f.d;
+                f.x += f.drift;
+                if (f.y > canvas.height) {
+                    f.y = -5;
+                    f.x = Math.random() * canvas.width;
+                }
+                if (f.x > canvas.width) f.x = 0;
+                if (f.x < 0) f.x = canvas.width;
+            }
+            ctx.fill();
+            requestAnimationFrame(animateSnow);
+        }
+        window.onload = () => animateSnow();
+
+        // ==========================================
+        // 2. HOLIDAY SOUND EFFECTS (Tone.js)
+        // ==========================================
+        let soundEnabled = true;
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        const soundIcon = document.getElementById('sound-icon');
+        const soundLabel = document.getElementById('sound-label');
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔔' : '🔕';
+            soundLabel.textContent = soundEnabled ? 'Holiday Chimes: ON' : 'Holiday Chimes: OFF';
+        });
+
+        async function playHolidayChime(type = 'reveal') {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -10;
+
+                const now = Tone.now();
+                if (type === 'reveal') {
+                    // Festive "Jingle Bells" / magical chord arpeggio
+                    synth.triggerAttackRelease('E5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.14);
+                    synth.triggerAttackRelease('E5', '4n', now + 0.28);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.52);
+                    synth.triggerAttackRelease('C6', '2n', now + 0.68);
+                } else if (type === 'tick') {
+                    synth.volume.value = -16;
+                    synth.triggerAttackRelease('G5', '32n', now);
+                } else {
+                    // Gentle confirmation chime
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.1);
+                }
+            } catch (e) {
+                // Ignore audio context restrictions if not interacted
+            }
+        }
+
+        // ==========================================
+        // 3. UI HELPERS (TOASTS & CUSTOM CONFIRM)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-evergreen-900 border-gold-400 text-white',
+                error: 'bg-crimson-700 border-white/40 text-white',
+                info: 'bg-white border-gold-500 text-evergreen-950'
+            };
+            const icons = { success: '🎄', error: '⚠️', info: '✨' };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border-2 shadow-2xl text-sm font-medium animate-reveal ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span class="text-lg">${icons[type]}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function showConfirmModal({ title, message, icon = '🎅', okText = 'Yes, Continue' }) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                document.getElementById('confirm-icon').textContent = icon;
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+                okBtn.textContent = okText;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                    resolve(result);
+                };
+
+                okBtn.onclick = () => cleanup(true);
+                cancelBtn.onclick = () => cleanup(false);
+            });
+        }
+
+        // ==========================================
+        // 4. DERANGEMENT SHUFFLE ENGINE (NO SELF-PICKS, NO DUPLICATES)
+        // ==========================================
+        /**
+         * Generates a guaranteed valid single-cycle permutation (Hamiltonian cycle)
+         * of participant indices. Because it forms one closed loop, every person
+         * gives to 1 unique person, receives from 1 unique person, and can NEVER
+         * draw themselves (even the very last person!).
+         */
+        function generateSecretSantaAssignments(names) {
+            const indices = names.map((_, idx) => idx);
+            // Fisher-Yates shuffle
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+            // Map each person in shuffled order to the next person in the cycle
+            const assignments = new Array(names.length);
+            for (let i = 0; i < indices.length; i++) {
+                const giverIdx = indices[i];
+                const receiverIdx = indices[(i + 1) % indices.length];
+                assignments[giverIdx] = receiverIdx;
+            }
+            return assignments;
+        }
+
+        function generateRoomCode() {
+            const prefixes = ['PASKO', 'MONITO', 'NOEL', 'XMAS', 'JINGLE', 'SANTA'];
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const num = Math.floor(1000 + Math.random() * 9000);
+            return `${prefix}-${num}`;
+        }
+
+        // ==========================================
+        // 5. FIREBASE INITIALIZATION & STATE (WITH INSTANT OFFLINE/LINK FALLBACK)
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-secret-santa';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            }
+        } catch (e) {
+            firebaseConfig = null;
+        }
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let cloudAvailable = false;
+        const localRoomsStore = {}; // In-memory fallback store if cloud config is absent/blocked
+
+        let activeRoomCode = null;
+        let currentRoomData = null;
+        let unsubscribeRoom = null;
+
+        let selectedPlayerIndex = null;
+        let adminUnlocked = false;
+        let showSpoilers = false;
+
+        // Encode/decode compact room snapshot into URL hash so links work even without cloud DB
+        function encodeRoomToHash(roomData) {
+            try {
+                const json = JSON.stringify(roomData);
+                return btoa(encodeURIComponent(json));
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeRoomFromHash(hashStr) {
+            try {
+                if (!hashStr) return null;
+                const clean = hashStr.replace(/^#/, '');
+                if (!clean.startsWith('data=')) return null;
+                const json = decodeURIComponent(atob(clean.slice(5)));
+                return JSON.parse(json);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function syncRoomUrl(roomCode, roomData) {
+            try {
+                const encoded = roomData ? `#data=${encodeRoomToHash(roomData)}` : '';
+                const newUrl = `${window.location.pathname}?room=${encodeURIComponent(roomCode)}${encoded}`;
+                window.history.replaceState({ room: roomCode }, '', newUrl);
+            } catch (e) {
+                // Ignore history restrictions in sandboxed iframes
+            }
+        }
+
+        // View elements
+        const views = {
+            loading: document.getElementById('loading-view'),
+            landing: document.getElementById('landing-view'),
+            create: document.getElementById('create-view'),
+            room: document.getElementById('room-view')
+        };
+
+        function switchView(viewName) {
+            Object.entries(views).forEach(([key, el]) => {
+                if (key === viewName) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+            const homeBtn = document.getElementById('home-nav-btn');
+            if (viewName === 'room' || viewName === 'create') {
+                homeBtn.classList.remove('hidden');
+            } else {
+                homeBtn.classList.add('hidden');
+            }
+        }
+
+        async function initApp() {
+            // Safety timeout: never stay stuck on "Connecting to Santa's Workshop..." for more than 2.5s
+            let routeHandled = false;
+            const proceedOnce = () => {
+                if (routeHandled) return;
+                routeHandled = true;
+                handleInitialRoute();
+            };
+
+            const fallbackTimer = setTimeout(() => {
+                if (!cloudAvailable) {
+                    currentUser = { uid: 'guest-' + Math.random().toString(36).slice(2, 10) };
+                    proceedOnce();
+                }
+            }, 2500);
+
+            try {
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    throw new Error('No cloud config provided; using standalone mode.');
+                }
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        clearTimeout(fallbackTimer);
+                        currentUser = user;
+                        cloudAvailable = true;
+                        proceedOnce();
+                    }
+                });
+            } catch (err) {
+                clearTimeout(fallbackTimer);
+                cloudAvailable = false;
+                currentUser = { uid: 'guest-' + Math.random().toString(36).slice(2, 10) };
+                proceedOnce();
+            }
+        }
+
+        function handleInitialRoute() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomParam = urlParams.get('room');
+            const hashRoom = decodeRoomFromHash(window.location.hash);
+
+            if (hashRoom && hashRoom.roomCode) {
+                localRoomsStore[hashRoom.roomCode.toUpperCase()] = hashRoom;
+            }
+
+            if (roomParam && roomParam.trim()) {
+                connectToRoom(roomParam.trim().toUpperCase());
+            } else if (hashRoom && hashRoom.roomCode) {
+                connectToRoom(hashRoom.roomCode.toUpperCase());
+            } else {
+                switchView('landing');
+            }
+        }
+
+        // ==========================================
+        // 6. ROOM CREATION & REALTIME SUBSCRIPTION
+        // ==========================================
+        function getRoomDocRef(roomCode) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'secret_santa_rooms', roomCode);
+        }
+
+        async function saveRoomData(roomCode, roomPayload) {
+            localRoomsStore[roomCode] = roomPayload;
+            syncRoomUrl(roomCode, roomPayload);
+            if (cloudAvailable && db && currentUser) {
+                try {
+                    await setDoc(getRoomDocRef(roomCode), roomPayload);
+                } catch (e) {
+                    console.warn('Cloud save skipped, using local/link sync:', e);
+                }
+            }
+        }
+
+        async function updateRoomParticipants(roomCode, updatedParticipants) {
+            if (currentRoomData) {
+                currentRoomData = { ...currentRoomData, participants: updatedParticipants };
+                localRoomsStore[roomCode] = currentRoomData;
+                syncRoomUrl(roomCode, currentRoomData);
+                renderRoomUI();
+            }
+            if (cloudAvailable && db && currentUser) {
+                try {
+                    await updateDoc(getRoomDocRef(roomCode), { participants: updatedParticipants });
+                } catch (e) {
+                    console.warn('Cloud update skipped, using local/link sync:', e);
+                }
+            }
+        }
+
+        async function fetchLatestRoomData(roomCode) {
+            if (cloudAvailable && db && currentUser) {
+                try {
+                    const snap = await getDoc(getRoomDocRef(roomCode));
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        localRoomsStore[roomCode] = data;
+                        return data;
+                    }
+                } catch (e) {
+                    console.warn('Cloud fetch fallback to local store:', e);
+                }
+            }
+            return localRoomsStore[roomCode] || decodeRoomFromHash(window.location.hash) || currentRoomData;
+        }
+
+        // Live participant counter in Create Form
+        const participantsTextarea = document.getElementById('participants-textarea');
+        const nameCountBadge = document.getElementById('name-count-badge');
+
+        function parseParticipantNames(rawText) {
+            const lines = rawText
+                .split(/[\n,]+/)
+                .map(s => s.trim().replace(/\s+/g, ' '))
+                .filter(Boolean);
+            // Deduplicate case-insensitively while keeping original casing
+            const seen = new Set();
+            const unique = [];
+            for (const name of lines) {
+                const lower = name.toLowerCase();
+                if (!seen.has(lower)) {
+                    seen.add(lower);
+                    unique.push(name);
+                }
+            }
+            return unique;
+        }
+
+        participantsTextarea.addEventListener('input', () => {
+            const names = parseParticipantNames(participantsTextarea.value);
+            nameCountBadge.textContent = `${names.length} ${names.length === 1 ? 'person' : 'people'}`;
+        });
+
+        document.getElementById('create-room-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('event-title-input').value.trim();
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            const eventDate = document.getElementById('event-date-input').value.trim();
+            const budget = document.getElementById('event-budget-input').value.trim();
+            const notes = document.getElementById('event-notes-input').value.trim();
+            const names = parseParticipantNames(participantsTextarea.value);
+
+            if (names.length < 3) {
+                showToast('Please enter at least 3 unique participant names!', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submit-create-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>⏳ Creating Room...</span>';
+
+            try {
+                const roomCode = generateRoomCode();
+                const assignedIndices = generateSecretSantaAssignments(names);
+
+                const participants = names.map((name, idx) => ({
+                    id: idx,
+                    name,
+                    personalPin: '',
+                    assignedTo: assignedIndices[idx],
+                    hasPicked: false,
+                    pickedAt: null,
+                    surveyCompleted: false,
+                    survey: {
+                        wishlist: '',
+                        avoid: '',
+                        sizes: '',
+                        address: '',
+                        notes: ''
+                    }
+                }));
+
+                const roomPayload = {
+                    roomCode,
+                    title,
+                    adminPin: pin,
+                    eventDate,
+                    budget,
+                    notes,
+                    participants,
+                    createdAt: new Date().toISOString(),
+                    createdBy: currentUser ? currentUser.uid : 'organizer'
+                };
+
+                await saveRoomData(roomCode, roomPayload);
+
+                adminUnlocked = true; // Organizer automatically unlocked on creation
+                playHolidayChime('confirm');
+                showToast(`Room ${roomCode} created! Share the link with your friends.`, 'success');
+                connectToRoom(roomCode);
+            } catch (err) {
+                console.error('Error creating room:', err);
+                showToast('Failed to create room. Please try again.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>🎄 Generate Monito-Monita Room & Link</span>';
+            }
+        });
+
+        async function connectToRoom(roomCode) {
+            switchView('loading');
+
+            if (unsubscribeRoom) {
+                unsubscribeRoom();
+                unsubscribeRoom = null;
+            }
+
+            try {
+                let loadedData = await fetchLatestRoomData(roomCode);
+
+                if (!loadedData) {
+                    showToast(`Room "${roomCode}" was not found. Double-check the code or link!`, 'error');
+                    switchView('landing');
+                    return;
+                }
+
+                activeRoomCode = roomCode;
+                currentRoomData = loadedData;
+                selectedPlayerIndex = null;
+                showSpoilers = false;
+
+                syncRoomUrl(roomCode, loadedData);
+                renderRoomUI();
+
+                // Subscribe to real-time cloud updates if available
+                if (cloudAvailable && db && currentUser) {
+                    const docRef = getRoomDocRef(roomCode);
+                    unsubscribeRoom = onSnapshot(docRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            currentRoomData = docSnap.data();
+                            localRoomsStore[roomCode] = currentRoomData;
+                            syncRoomUrl(roomCode, currentRoomData);
+                            renderRoomUI();
+                        }
+                    }, (err) => {
+                        console.warn('Snapshot listener notice:', err);
+                    });
+                }
+
+                switchView('room');
+            } catch (err) {
+                console.error('Error joining room:', err);
+                showToast('Unable to open room. Please try again.', 'error');
+                switchView('landing');
+            }
+        }
+
+        // ==========================================
+        // 7. RENDERING THE ACTIVE ROOM UI
+        // ==========================================
+        function renderRoomUI() {
+            if (!currentRoomData) return;
+
+            const { roomCode, title, eventDate, budget, notes, participants } = currentRoomData;
+            const totalCount = participants.length;
+            const pickedCount = participants.filter(p => p.hasPicked).length;
+            const surveyCount = participants.filter(p => p.surveyCompleted).length;
+
+            // Header Info
+            document.getElementById('display-room-code').textContent = `CODE: ${roomCode}`;
+            document.getElementById('display-progress-pill').textContent = `${pickedCount} / ${totalCount} Names Picked`;
+            document.getElementById('display-event-title').textContent = title;
+
+            const dateEl = document.getElementById('display-event-date');
+            if (eventDate) {
+                dateEl.classList.remove('hidden');
+                dateEl.querySelector('span').textContent = eventDate;
+            } else {
+                dateEl.classList.add('hidden');
+            }
+
+            const budgetEl = document.getElementById('display-event-budget');
+            if (budget) {
+                budgetEl.classList.remove('hidden');
+                budgetEl.querySelector('span').textContent = budget;
+            } else {
+                budgetEl.classList.add('hidden');
+            }
+
+            const notesEl = document.getElementById('display-event-notes');
+            if (notes) {
+                notesEl.classList.remove('hidden');
+                notesEl.textContent = `📌 Note: ${notes}`;
+            } else {
+                notesEl.classList.add('hidden');
+            }
+
+            // Populate Participant Dropdown
+            const selectEl = document.getElementById('participant-select');
+            const prevVal = selectEl.value;
+            selectEl.innerHTML = '<option value="">-- Select your name --</option>';
+            participants.forEach((p, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = p.hasPicked ? `${p.name} (Picked ✓)` : p.name;
+                selectEl.appendChild(opt);
+            });
+            if (prevVal !== '') selectEl.value = prevVal;
+            updatePinHelperText();
+
+            // Render Active Player View (if someone is signed in)
+            renderActivePlayerView();
+
+            // Render Organizer Dashboard
+            renderOrganizerDashboard(totalCount, pickedCount, surveyCount);
+        }
+
+        function renderActivePlayerView() {
+            const identifyCard = document.getElementById('identify-card');
+            const activeCard = document.getElementById('active-player-card');
+
+            if (selectedPlayerIndex === null || !currentRoomData.participants[selectedPlayerIndex]) {
+                identifyCard.classList.remove('hidden');
+                activeCard.classList.add('hidden');
+                return;
+            }
+
+            identifyCard.classList.add('hidden');
+            activeCard.classList.remove('hidden');
+
+            const player = currentRoomData.participants[selectedPlayerIndex];
+            document.getElementById('current-player-name').textContent = player.name;
+            document.getElementById('excluded-self-name').textContent = player.name;
+
+            const unpickedBox = document.getElementById('unpicked-box');
+            const revealedBox = document.getElementById('revealed-box');
+
+            if (!player.hasPicked) {
+                unpickedBox.classList.remove('hidden');
+                revealedBox.classList.add('hidden');
+            } else {
+                unpickedBox.classList.add('hidden');
+                revealedBox.classList.remove('hidden');
+
+                const recipient = currentRoomData.participants[player.assignedTo];
+                document.getElementById('recipient-name-display').textContent = recipient.name;
+                document.getElementById('recipient-first-name').textContent = recipient.name;
+                document.querySelectorAll('.recipient-name-inline').forEach(el => el.textContent = recipient.name);
+
+                const statusBadge = document.getElementById('recipient-survey-status-badge');
+                const emptyBox = document.getElementById('recipient-survey-empty');
+                const filledBox = document.getElementById('recipient-survey-filled');
+
+                if (recipient.surveyCompleted && recipient.survey) {
+                    statusBadge.textContent = 'Survey Completed ✓';
+                    statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    emptyBox.classList.add('hidden');
+                    filledBox.classList.remove('hidden');
+
+                    document.getElementById('rec-wishlist').textContent = recipient.survey.wishlist || 'No wishlist entered';
+                    document.getElementById('rec-avoid').textContent = recipient.survey.avoid || 'None listed';
+                    document.getElementById('rec-sizes').textContent = recipient.survey.sizes || 'None listed';
+                    document.getElementById('rec-address').textContent = recipient.survey.address || 'None listed';
+                    document.getElementById('rec-notes').textContent = recipient.survey.notes || 'None listed';
+                } else {
+                    statusBadge.textContent = 'Waiting for survey...';
+                    statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                    emptyBox.classList.remove('hidden');
+                    filledBox.classList.add('hidden');
+                }
+            }
+
+            // Update Player's Own Survey Form (only overwrite if not actively typing in them)
+            const mySurveyBadge = document.getElementById('my-survey-badge');
+            if (player.surveyCompleted) {
+                mySurveyBadge.textContent = 'Completed ✓';
+                mySurveyBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+            } else {
+                mySurveyBadge.textContent = 'Not Submitted Yet';
+                mySurveyBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            }
+
+            const wishlistInput = document.getElementById('survey-wishlist');
+            if (document.activeElement !== wishlistInput && player.survey) {
+                wishlistInput.value = player.survey.wishlist || '';
+                document.getElementById('survey-avoid').value = player.survey.avoid || '';
+                document.getElementById('survey-sizes').value = player.survey.sizes || '';
+                document.getElementById('survey-address').value = player.survey.address || '';
+                document.getElementById('survey-notes').value = player.survey.notes || '';
+            }
+        }
+
+        function renderOrganizerDashboard(totalCount, pickedCount, surveyCount) {
+            const pinGate = document.getElementById('organizer-pin-gate');
+            const dashboard = document.getElementById('organizer-dashboard');
+
+            if (!adminUnlocked) {
+                pinGate.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+                return;
+            }
+
+            pinGate.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+
+            document.getElementById('stat-total').textContent = totalCount;
+            document.getElementById('stat-picked').textContent = pickedCount;
+            document.getElementById('stat-surveys').textContent = surveyCount;
+            document.getElementById('stat-waiting').textContent = totalCount - pickedCount;
+
+            // Toggle secret column header
+            document.querySelectorAll('.secret-col').forEach(el => {
+                if (showSpoilers) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            const tbody = document.getElementById('organizer-table-body');
+            tbody.innerHTML = '';
+
+            currentRoomData.participants.forEach((p, idx) => {
+                const recipient = currentRoomData.participants[p.assignedTo];
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 transition';
+
+                const pickBadge = p.hasPicked
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Picked</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">⏳ Waiting</span>`;
+
+                const surveyBadge = p.surveyCompleted
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Done</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Pending</span>`;
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-3 font-semibold text-evergreen-900">${escapeHtml(p.name)}</td>
+                    <td class="py-3.5 px-3">${pickBadge}</td>
+                    <td class="py-3.5 px-3">${surveyBadge}</td>
+                    <td class="py-3.5 px-3 secret-col ${showSpoilers ? '' : 'hidden'} font-medium text-crimson-700">
+                        🎁 ${escapeHtml(recipient ? recipient.name : '-')}
+                    </td>
+                    <td class="py-3.5 px-3 text-right">
+                        <button data-inspect-idx="${idx}" class="text-xs font-semibold px-3 py-1.5 rounded-lg ${p.surveyCompleted ? 'bg-evergreen-800 text-white hover:bg-evergreen-900' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'} transition">
+                            ${p.surveyCompleted ? 'View Survey' : 'No Survey'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Attach survey inspection listeners
+            tbody.querySelectorAll('[data-inspect-idx]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-inspect-idx'), 10);
+                    openSurveyInspector(idx);
+                });
+            });
+        }
+
+        function openSurveyInspector(idx) {
+            const p = currentRoomData.participants[idx];
+            if (!p) return;
+
+            const card = document.getElementById('survey-inspector-card');
+            document.getElementById('inspector-title').textContent = `📜 ${p.name}'s Survey Response`;
+
+            const content = document.getElementById('inspector-content');
+            if (!p.surveyCompleted) {
+                content.innerHTML = `<p class="text-gray-500 italic">${escapeHtml(p.name)} has not submitted their gift survey yet.</p>`;
+            } else {
+                content.innerHTML = `
+                    <div class="bg-gray-50 p-3.5 rounded-xl">
+                        <span class="text-xs font-bold uppercase text-gray-500 block">Gift Wishlist</span>
+                        <p class="mt-1 font-medium text-gray-900 whitespace-pre-line">${escapeHtml(p.survey.wishlist || '-')}</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-gray-50 p-3.5 rounded-xl">
+                            <span class="text-xs font-bold uppercase text-crimson-700 block">Do NOT Want / Allergies</span>
+                            <p class="mt-1 text-gray-800">${escapeHtml(p.survey.avoid || 'None listed')}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3.5 rounded-xl">
+                            <span class="text-xs font-bold uppercase text-gray-500 block">Sizes / Colors</span>
+                            <p class="mt-1 text-gray-800">${escapeHtml(p.survey.sizes || 'None listed')}</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-3.5 rounded-xl">
+                        <span class="text-xs font-bold uppercase text-gray-500 block">Delivery Address / Drop-off Area</span>
+                        <p class="mt-1 text-gray-800 whitespace-pre-line">${escapeHtml(p.survey.address || 'None listed')}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3.5 rounded-xl">
+                        <span class="text-xs font-bold uppercase text-gray-500 block">Holiday Message / Clue</span>
+                        <p class="mt-1 text-gray-800 whitespace-pre-line">${escapeHtml(p.survey.notes || 'None listed')}</p>
+                    </div>
+                `;
+            }
+
+            card.classList.remove('hidden');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 8. PARTICIPANT & ORGANIZER INTERACTIONS
+        // ==========================================
+        // Navigation & Landing Buttons
+        document.getElementById('show-create-btn').addEventListener('click', () => {
+            switchView('create');
+        });
+
+        document.getElementById('cancel-create-btn').addEventListener('click', () => {
+            switchView('landing');
+        });
+
+        document.getElementById('home-nav-btn').addEventListener('click', () => {
+            if (unsubscribeRoom) {
+                unsubscribeRoom();
+                unsubscribeRoom = null;
+            }
+            activeRoomCode = null;
+            currentRoomData = null;
+            selectedPlayerIndex = null;
+            adminUnlocked = false;
+            try {
+                window.history.replaceState({}, '', window.location.pathname);
+            } catch (e) {}
+            switchView('landing');
+        });
+
+        document.getElementById('join-room-btn').addEventListener('click', () => {
+            const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+            if (!code) {
+                showToast('Please enter a Room Code first!', 'error');
+                return;
+            }
+            connectToRoom(code);
+        });
+
+        document.getElementById('join-code-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('join-room-btn').click();
+            }
+        });
+
+        // Room Tabs (Participant vs Organizer)
+        const tabParticipantBtn = document.getElementById('tab-participant-btn');
+        const tabOrganizerBtn = document.getElementById('tab-organizer-btn');
+        const participantPanel = document.getElementById('participant-panel');
+        const organizerPanel = document.getElementById('organizer-panel');
+
+        tabParticipantBtn.addEventListener('click', () => {
+            tabParticipantBtn.className = 'py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-evergreen-900 text-white shadow';
+            tabOrganizerBtn.className = 'py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-gray-100 text-gray-700 hover:bg-gray-200';
+            participantPanel.classList.remove('hidden');
+            organizerPanel.classList.add('hidden');
+        });
+
+        tabOrganizerBtn.addEventListener('click', () => {
+            tabOrganizerBtn.className = 'py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-evergreen-900 text-white shadow';
+            tabParticipantBtn.className = 'py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-gray-100 text-gray-700 hover:bg-gray-200';
+            organizerPanel.classList.remove('hidden');
+            participantPanel.classList.add('hidden');
+        });
+
+        // Update helper text when selecting a participant name
+        function updatePinHelperText() {
+            if (!currentRoomData) return;
+            const dropdownVal = document.getElementById('participant-select').value;
+            const helperEl = document.getElementById('pin-helper-text');
+            if (dropdownVal !== '') {
+                const idx = parseInt(dropdownVal, 10);
+                const p = currentRoomData.participants[idx];
+                if (p && p.personalPin) {
+                    helperEl.textContent = `Welcome back, ${p.name}! Enter your 4-digit personal PIN to unlock your Monito/Monita.`;
+                    return;
+                }
+            }
+            helperEl.textContent = 'First time opening? Set a quick 4-digit PIN so nobody else can click your name and peek at your Monito/Monita!';
+        }
+
+        document.getElementById('participant-select').addEventListener('change', () => {
+            document.getElementById('participant-type-input').value = '';
+            updatePinHelperText();
+        });
+
+        document.getElementById('participant-type-input').addEventListener('input', () => {
+            document.getElementById('participant-select').value = '';
+            updatePinHelperText();
+        });
+
+        // Identify Player with Personal PIN Protection
+        document.getElementById('confirm-identity-btn').addEventListener('click', async () => {
+            if (!currentRoomData) return;
+
+            const dropdownVal = document.getElementById('participant-select').value;
+            const typedVal = document.getElementById('participant-type-input').value.trim().toLowerCase();
+            const enteredPin = document.getElementById('personal-pin-input').value.trim();
+
+            let matchedIndex = -1;
+
+            if (dropdownVal !== '') {
+                matchedIndex = parseInt(dropdownVal, 10);
+            } else if (typedVal) {
+                matchedIndex = currentRoomData.participants.findIndex(
+                    p => p.name.toLowerCase() === typedVal
+                );
+            }
+
+            if (matchedIndex === -1) {
+                showToast('Please select your name from the dropdown or type it exactly as listed.', 'error');
+                return;
+            }
+
+            if (!enteredPin || enteredPin.length < 4) {
+                showToast('Please enter a 4-digit personal PIN to protect your Monito-Monita draw.', 'error');
+                return;
+            }
+
+            const chosenPlayer = currentRoomData.participants[matchedIndex];
+
+            // Verify or register personal PIN
+            if (chosenPlayer.personalPin) {
+                if (chosenPlayer.personalPin !== enteredPin) {
+                    showToast('Incorrect Personal PIN for this name! Make sure you selected your own name.', 'error');
+                    return;
+                }
+                selectedPlayerIndex = matchedIndex;
+                document.getElementById('participant-type-input').value = '';
+                document.getElementById('personal-pin-input').value = '';
+                renderActivePlayerView();
+                return;
+            }
+
+            const confirmed = await showConfirmModal({
+                title: `Are you ${chosenPlayer.name}?`,
+                message: `Your personal PIN (${enteredPin}) will be locked to "${chosenPlayer.name}" so only you can spin the randomizer and view your Monito/Monita.`,
+                icon: '🎅',
+                okText: `Yes, Lock My PIN & Continue`
+            });
+
+            if (confirmed) {
+                try {
+                    const latestData = await fetchLatestRoomData(activeRoomCode);
+                    if (!latestData) return;
+                    const updatedParticipants = [...latestData.participants];
+                    updatedParticipants[matchedIndex] = {
+                        ...updatedParticipants[matchedIndex],
+                        personalPin: enteredPin
+                    };
+                    await updateRoomParticipants(activeRoomCode, updatedParticipants);
+
+                    selectedPlayerIndex = matchedIndex;
+                    document.getElementById('participant-type-input').value = '';
+                    document.getElementById('personal-pin-input').value = '';
+                    renderActivePlayerView();
+                } catch (err) {
+                    console.error('Error saving personal PIN:', err);
+                    showToast('Could not verify your name. Please try again.', 'error');
+                }
+            }
+        });
+
+        document.getElementById('switch-player-btn').addEventListener('click', () => {
+            selectedPlayerIndex = null;
+            document.getElementById('participant-select').value = '';
+            document.getElementById('participant-type-input').value = '';
+            document.getElementById('personal-pin-input').value = '';
+            renderActivePlayerView();
+        });
+
+        // Interactive Monito-Monita Randomizer Roulette Animation + Reveal
+        document.getElementById('draw-match-btn').addEventListener('click', async () => {
+            if (!currentRoomData || selectedPlayerIndex === null) return;
+
+            const drawBtn = document.getElementById('draw-match-btn');
+            const drawBtnLabel = document.getElementById('draw-btn-label');
+            const rouletteFrame = document.getElementById('roulette-frame');
+            const rouletteSlot = document.getElementById('roulette-name-slot');
+            const rouletteLabel = document.getElementById('roulette-status-label');
+
+            drawBtn.disabled = true;
+            drawBtnLabel.textContent = '🎲 RANDOMIZING...';
+            rouletteFrame.classList.add('roulette-spinning');
+            rouletteLabel.textContent = 'SHUFFLING NAMES (EXCLUDING YOU)...';
+
+            try {
+                // Fetch latest state first to get the guaranteed non-self, zero-duplicate assignment
+                const latestData = await fetchLatestRoomData(activeRoomCode);
+                if (!latestData) return;
+
+                const me = latestData.participants[selectedPlayerIndex];
+                const finalRecipient = latestData.participants[me.assignedTo];
+
+                // Candidate names for the visual roulette (strictly excluding the player's own name!)
+                const candidateNames = latestData.participants
+                    .filter((_, idx) => idx !== selectedPlayerIndex)
+                    .map(p => p.name);
+
+                // Run an exciting 3.2-second decelerating slot-roulette animation
+                const totalSteps = 26;
+                for (let step = 0; step < totalSteps; step++) {
+                    const isLast = step === totalSteps - 1;
+                    const displayName = isLast
+                        ? finalRecipient.name
+                        : candidateNames[step % candidateNames.length];
+
+                    rouletteSlot.textContent = displayName;
+                    rouletteSlot.style.transform = 'scale(1.08)';
+                    setTimeout(() => { rouletteSlot.style.transform = 'scale(1)'; }, 55);
+
+                    if (step % 2 === 0 && !isLast) {
+                        playHolidayChime('tick');
+                    }
+
+                    // Gradually slow down the spin for dramatic suspense
+                    const delay = 55 + Math.pow(step / totalSteps, 2.2) * 240;
+                    await new Promise(r => setTimeout(r, delay));
+                }
+
+                rouletteLabel.textContent = '🎉 MATCH LOCKED! 🎉';
+                playHolidayChime('reveal');
+                await new Promise(r => setTimeout(r, 550));
+
+                const updatedParticipants = [...latestData.participants];
+                updatedParticipants[selectedPlayerIndex] = {
+                    ...updatedParticipants[selectedPlayerIndex],
+                    hasPicked: true,
+                    pickedAt: new Date().toISOString()
+                };
+
+                await updateRoomParticipants(activeRoomCode, updatedParticipants);
+                showToast(`Maligayang Pasko! Your Monito/Monita is ${finalRecipient.name}!`, 'success');
+            } catch (err) {
+                console.error('Error drawing match:', err);
+                showToast('Could not save your draw. Please try again.', 'error');
+            } finally {
+                rouletteFrame.classList.remove('roulette-spinning');
+                drawBtn.disabled = false;
+                drawBtnLabel.textContent = 'SPIN & RANDOMIZE MY MONITO/MONITA!';
+            }
+        });
+
+        // Save Player Survey
+        document.getElementById('player-survey-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentRoomData || selectedPlayerIndex === null) return;
+
+            const wishlist = document.getElementById('survey-wishlist').value.trim();
+            const avoid = document.getElementById('survey-avoid').value.trim();
+            const sizes = document.getElementById('survey-sizes').value.trim();
+            const address = document.getElementById('survey-address').value.trim();
+            const notes = document.getElementById('survey-notes').value.trim();
+
+            if (!wishlist || !address) {
+                showToast('Please enter your wishlist ideas and delivery/drop-off area!', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('save-survey-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '⏳ Saving Survey...';
+
+            try {
+                const latestData = await fetchLatestRoomData(activeRoomCode);
+                if (!latestData) return;
+
+                const updatedParticipants = [...latestData.participants];
+                updatedParticipants[selectedPlayerIndex] = {
+                    ...updatedParticipants[selectedPlayerIndex],
+                    surveyCompleted: true,
+                    survey: { wishlist, avoid, sizes, address, notes }
+                };
+
+                await updateRoomParticipants(activeRoomCode, updatedParticipants);
+                playHolidayChime('confirm');
+                showToast('Your Monito-Monita survey has been saved!', 'success');
+            } catch (err) {
+                console.error('Error saving survey:', err);
+                showToast('Failed to save survey. Please try again.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '🎄 Save & Submit My Survey';
+            }
+        });
+
+        // Clipboard helper (uses execCommand fallback for iFrame compatibility)
+        function copyTextToClipboard(text, successMessage) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMessage, 'success');
+            } catch (err) {
+                showToast('Could not copy automatically. Please copy the URL from your browser bar.', 'error');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // Copy Shareable Link
+        function buildShareableUrl() {
+            const encoded = currentRoomData ? `#data=${encodeRoomToHash(currentRoomData)}` : '';
+            return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(activeRoomCode)}${encoded}`;
+        }
+
+        document.getElementById('copy-link-btn').addEventListener('click', () => {
+            const shareUrl = buildShareableUrl();
+            copyTextToClipboard(shareUrl, 'Shareable link copied! Paste it in your group chat.');
+            const label = document.getElementById('copy-link-text');
+            label.textContent = 'Link Copied! ✓';
+            setTimeout(() => { label.textContent = 'Copy Shareable Link'; }, 2500);
+        });
+
+        // Copy Ready-to-Send Group Chat Invite Message
+        document.getElementById('copy-invite-msg-btn').addEventListener('click', () => {
+            if (!currentRoomData) return;
+            const shareUrl = buildShareableUrl();
+            const msg = `🎄 Maligayang Pasko! Join our "${currentRoomData.title}" Monito-Monita Exchange!\n\n` +
+                `1️⃣ Open this link: ${shareUrl}\n` +
+                `2️⃣ Select your name & set a 4-digit PIN\n` +
+                `3️⃣ Spin the randomizer to draw your Monito/Monita & answer the gift survey!\n` +
+                (currentRoomData.budget ? `🎁 Budget/Theme: ${currentRoomData.budget}\n` : '') +
+                `🔑 Room Code: ${activeRoomCode}`;
+            copyTextToClipboard(msg, 'Group chat invite message copied!');
+        });
+
+        // Copy Reminder for Pending Participants (Organizer Tracker)
+        document.getElementById('copy-reminders-btn').addEventListener('click', () => {
+            if (!currentRoomData) return;
+            const notPicked = currentRoomData.participants.filter(p => !p.hasPicked).map(p => p.name);
+            const noSurvey = currentRoomData.participants.filter(p => p.hasPicked && !p.surveyCompleted).map(p => p.name);
+
+            if (notPicked.length === 0 && noSurvey.length === 0) {
+                showToast('Everyone has already picked their Monito/Monita AND answered the survey! 🎉', 'success');
+                return;
+            }
+
+            const shareUrl = buildShareableUrl();
+            let msg = `🎅 Monito-Monita Quick Reminder (${currentRoomData.title}):\n`;
+            if (notPicked.length > 0) {
+                msg += `⏳ Still need to spin & pick: ${notPicked.join(', ')}\n`;
+            }
+            if (noSurvey.length > 0) {
+                msg += `📝 Still need to answer wishlist survey: ${noSurvey.join(', ')}\n`;
+            }
+            msg += `👉 Open here: ${shareUrl}`;
+            copyTextToClipboard(msg, 'Reminder message copied! Paste it in your group chat.');
+        });
+
+        // Organizer Admin PIN Unlock
+        document.getElementById('unlock-admin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!currentRoomData) return;
+            const enteredPin = document.getElementById('verify-pin-input').value.trim();
+            if (enteredPin === currentRoomData.adminPin) {
+                adminUnlocked = true;
+                document.getElementById('verify-pin-input').value = '';
+                playHolidayChime('confirm');
+                showToast('Organizer Dashboard unlocked!', 'success');
+                renderRoomUI();
+            } else {
+                showToast('Incorrect Admin PIN. Please try again.', 'error');
+            }
+        });
+
+        // Toggle Spoiler Column in Organizer Table
+        document.getElementById('toggle-spoilers-btn').addEventListener('click', async () => {
+            if (!showSpoilers) {
+                const ok = await showConfirmModal({
+                    title: 'Reveal All Secret Pairings?',
+                    message: 'If you are also participating in this exchange, revealing all pairings will spoil who drew you! Are you sure?',
+                    icon: '👁️',
+                    okText: 'Reveal Pairings'
+                });
+                if (!ok) return;
+            }
+            showSpoilers = !showSpoilers;
+            document.getElementById('toggle-spoilers-btn').textContent = showSpoilers
+                ? '🙈 Hide Pairings'
+                : '👁️ Reveal All Pairings';
+            renderRoomUI();
+        });
+
+        // Close Survey Inspector Card
+        document.getElementById('close-inspector-btn').addEventListener('click', () => {
+            document.getElementById('survey-inspector-card').classList.add('hidden');
+        });
+
+        // Reshuffle & Reset Room
+        document.getElementById('reshuffle-all-btn').addEventListener('click', async () => {
+            if (!currentRoomData) return;
+            const ok = await showConfirmModal({
+                title: 'Reset & Reshuffle All Names?',
+                message: 'This will generate brand-new Secret Santa pairings and reset everyone’s "Picked" status so they have to draw again. (Their survey wishlists will be kept.)',
+                icon: '🔄',
+                okText: 'Yes, Reshuffle All'
+            });
+            if (!ok) return;
+
+            try {
+                const names = currentRoomData.participants.map(p => p.name);
+                const newAssignments = generateSecretSantaAssignments(names);
+                const resetParticipants = currentRoomData.participants.map((p, idx) => ({
+                    ...p,
+                    assignedTo: newAssignments[idx],
+                    hasPicked: false,
+                    pickedAt: null
+                }));
+
+                await updateRoomParticipants(activeRoomCode, resetParticipants);
+                showToast('All names have been freshly shuffled and reset!', 'success');
+            } catch (err) {
+                console.error('Reshuffle error:', err);
+                showToast('Could not reshuffle room.', 'error');
+            }
+        });
+
+        // Boot Application
+        initApp();
+    </script>
+</body>
+</html>
